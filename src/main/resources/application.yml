@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: koda-b1-cinema-events
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kodaticket}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        # Mitigasi N+1 untuk relasi lazy yang tetap tersentuh: load per batch, bukan per baris
+        default_batch_fetch_size: 50
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    web:
+      pageable:
+        default-page-size: 10
+        max-page-size: 50
+
+# Jeda bersih-bersih antar penayangan di studio yang sama (menit). 0 = boleh berurutan langsung.
+showtime:
+  cleaning-buffer-minutes: 0
+
+app:
+  jwt:
+    issuer: koda-cinema
+    # HS256 membutuhkan minimal 32 karakter. GANTI lewat env JWT_SECRET di environment selain lokal.
+    secret: ${JWT_SECRET:koda-cinema-dev-secret-key-change-me-0123456789}
+    expiration-minutes: 60
+  # SUPER_ADMIN awal dibuat otomatis saat aplikasi start (dilewati jika password kosong
+  # atau username sudah ada). WAJIB ganti password lewat env di luar lokal.
+  super-admin:
+    username: ${SUPER_ADMIN_USERNAME:superadmin}
+    email: ${SUPER_ADMIN_EMAIL:superadmin@kodacinema.local}
+    full-name: Super Admin
+    password: ${SUPER_ADMIN_PASSWORD:ChangeMe123!}
+
+booking:
+  hold-minutes: 15                    # batas waktu pembayaran sejak booking dibuat
+  max-seats-per-booking: 6
+  expiration-check-interval-ms: 60000 # frekuensi job pembebas kursi
+
+notification:
+  base-url: ${NOTIFICATION_BASE_URL:http://localhost:9090}
+  connect-timeout-ms: 2000
+  read-timeout-ms: 3000

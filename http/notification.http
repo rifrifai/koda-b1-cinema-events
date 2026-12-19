@@ -1,0 +1,64 @@
+### ============================================================
+### Prasyarat: python3 mock-notification/server.py  (port 9090)
+### Login akun SUPER_ADMIN / customer seperti di README.
+### ============================================================
+
+@baseUrl = http://localhost:8080
+
+### 1. Login SUPER_ADMIN
+# @name loginSuper
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "superadmin", "password": "ChangeMe123!" }
+
+### 2. Status notifikasi EVT-42 -> 200, status QUEUED
+GET {{baseUrl}}/api/admin/notifications/EVT-42
+Authorization: Bearer {{loginSuper.response.body.accessToken}}
+
+### 3. Status notifikasi EVT-43 -> 200, field status tidak ada (null)
+GET {{baseUrl}}/api/admin/notifications/EVT-43
+Authorization: Bearer {{loginSuper.response.body.accessToken}}
+
+### 4. Event tidak dikenal -> 404
+GET {{baseUrl}}/api/admin/notifications/EVT-99
+Authorization: Bearer {{loginSuper.response.body.accessToken}}
+
+### 5. Register + login customer
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "customer.a", "email": "a@example.com", "password": "Rahasia123", "fullName": "Customer A" }
+
+###
+# @name loginA
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "customer.a", "password": "Rahasia123" }
+
+### 6. Customer membuat booking (kursi HELD, PENDING_PAYMENT)
+# @name seats
+GET {{baseUrl}}/api/showtimes/1/seats?status=AVAILABLE
+Authorization: Bearer {{loginA.response.body.accessToken}}
+
+###
+# @name booking
+POST {{baseUrl}}/api/bookings
+Authorization: Bearer {{loginA.response.body.accessToken}}
+Content-Type: application/json
+
+{ "showtimeId": 1, "showtimeSeatIds": [ {{seats.response.body.$[0].id}} ] }
+
+### 7. Cek status notifikasi booking milik sendiri (eventId = EVT-{id booking})
+###    Bergantung pada id booking: jalankan mock server dengan EVT yang sama, atau lihat respons 404/502.
+GET {{baseUrl}}/api/bookings/{{booking.response.body.id}}/notification-status
+Authorization: Bearer {{loginA.response.body.accessToken}}
+
+### 8. Setelah cek status, booking tetap PENDING_PAYMENT dan kursi tetap HELD
+GET {{baseUrl}}/api/bookings/{{booking.response.body.id}}
+Authorization: Bearer {{loginA.response.body.accessToken}}
+
+###
+GET {{baseUrl}}/api/showtimes/1/availability
+Authorization: Bearer {{loginA.response.body.accessToken}}

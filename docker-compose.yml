@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: kodaticket-postgres
+    environment:
+      POSTGRES_DB: kodaticket
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - kodaticket-data:/var/lib/postgresql/data
+
+volumes:
+  kodaticket-data:
